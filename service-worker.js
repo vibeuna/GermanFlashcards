@@ -1,103 +1,124 @@
-const CACHE_NAME = 'ultimate-flashcards-v1';
-const ASSETS_TO_CACHE = [
+const CACHE_NAME = 'ultimate-flashcards-v2';
+const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
-  'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap',
-  'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js'
+  './js/today.js',
+  './lessons/starter.json',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
-// Install event - cache assets
+const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+const CDN_HOSTS = ['cdn.jsdelivr.net'];
+const YOUTUBE_HOSTS = [
+  'youtube.com',
+  'www.youtube.com',
+  'youtube-nocookie.com',
+  'www.youtube-nocookie.com',
+  'youtu.be',
+  'i.ytimg.com',
+  'ytimg.com',
+  'googlevideo.com',
+  'www.googlevideo.com'
+];
+
+function hostMatches(hostname, list) {
+  return list.some((host) => hostname === host || hostname.endsWith('.' + host));
+}
+
+function isYouTubeRequest(url) {
+  return hostMatches(url.hostname, YOUTUBE_HOSTS);
+}
+
+function isAppShellRequest(request, url) {
+  if (url.origin !== self.location.origin) return false;
+  if (request.mode === 'navigate') return true;
+  return (
+    url.pathname.endsWith('.html') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.json') ||
+    url.pathname.endsWith('/')
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => {
-        console.log('Caching app assets');
-        return cache.addAll(ASSETS_TO_CACHE);
-      })
-      .then(() => {
-        return self.skipWaiting();
-      })
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting())
   );
 });
 
-// Activate event - clean up old caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((cacheNames) => {
-        return Promise.all(
-          cacheNames
-            .filter((name) => name !== CACHE_NAME)
-            .map((name) => {
-              console.log('Deleting old cache:', name);
-              return caches.delete(name);
-            })
-        );
-      })
-      .then(() => {
-        return self.clients.claim();
-      })
+      .then((cacheNames) => Promise.all(
+        cacheNames
+          .filter((name) => name !== CACHE_NAME)
+          .map((name) => caches.delete(name))
+      ))
+      .then(() => self.clients.claim())
   );
 });
 
-// Fetch event - serve from cache, fall back to network
 self.addEventListener('fetch', (event) => {
   const { request } = event;
+  if (request.method !== 'GET') return;
+
   const url = new URL(request.url);
 
-  // Skip non-GET requests
-  if (request.method !== 'GET') {
-    return;
-  }
+  // Never cache YouTube players, thumbnails, or media.
+  if (isYouTubeRequest(url)) return;
 
-  // Skip cross-origin requests except for CDN assets we want to cache
-  if (url.origin !== location.origin) {
-    if (!url.href.includes('fonts.googleapis.com') &&
-        !url.href.includes('fonts.gstatic.com') &&
-        !url.href.includes('cdn.jsdelivr.net')) {
+  if (url.href.includes('api.mymemory.translated.net')) return;
+
+  if (url.origin !== self.location.origin) {
+    if (!hostMatches(url.hostname, FONT_HOSTS) && !hostMatches(url.hostname, CDN_HOSTS)) {
       return;
     }
   }
 
-  // Skip translation API requests (we want fresh data)
-  if (url.href.includes('api.mymemory.translated.net')) {
+  if (isAppShellRequest(request, url)) {
+    event.respondWith(networkFirst(request));
     return;
   }
 
-  event.respondWith(
-    caches.match(request)
-      .then((cachedResponse) => {
-        if (cachedResponse) {
-          return cachedResponse;
-        }
-
-        return fetch(request)
-          .then((networkResponse) => {
-            if (!networkResponse || networkResponse.status !== 200) {
-              return networkResponse;
-            }
-
-            const responseToCache = networkResponse.clone();
-
-            caches.open(CACHE_NAME)
-              .then((cache) => {
-                cache.put(request, responseToCache);
-              });
-
-            return networkResponse;
-          })
-          .catch(() => {
-            // Network failed - return offline fallback for HTML pages
-            if (request.headers.get('accept').includes('text/html')) {
-              return caches.match('./index.html');
-            }
-          });
-      })
-  );
+  event.respondWith(cacheFirst(request));
 });
 
-// Listen for messages from the main app
+async function networkFirst(request) {
+  const cache = await caches.open(CACHE_NAME);
+  try {
+    const networkResponse = await fetch(request);
+    if (networkResponse && networkResponse.ok) {
+      cache.put(request, networkResponse.clone());
+    }
+    return networkResponse;
+  } catch (err) {
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    if (request.mode === 'navigate' || (request.headers.get('accept') || '').includes('text/html')) {
+      const fallback = await cache.match('./index.html');
+      if (fallback) return fallback;
+    }
+    throw err;
+  }
+}
+
+async function cacheFirst(request) {
+  const cached = await caches.match(request);
+  if (cached) return cached;
+
+  const networkResponse = await fetch(request);
+  if (networkResponse && networkResponse.ok) {
+    const cache = await caches.open(CACHE_NAME);
+    cache.put(request, networkResponse.clone());
+  }
+  return networkResponse;
+}
+
 self.addEventListener('message', (event) => {
   if (event.data && event.data.type === 'SKIP_WAITING') {
     self.skipWaiting();

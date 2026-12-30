@@ -138,6 +138,7 @@
             text-align: center;
             margin-bottom: 2rem;
             position: relative;
+            padding: 0 3rem;
         }
 
         .header h1 {
@@ -940,11 +941,11 @@
            FLOATING SETTINGS BUTTON
            ============================================ */
         .fab-settings {
-            position: fixed;
-            bottom: max(2rem, env(safe-area-inset-bottom, 2rem));
-            right: 1.5rem;
-            width: 56px;
-            height: 56px;
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 48px;
+            height: 48px;
             background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
             color: white;
             border: none;
@@ -1498,12 +1499,252 @@
             }
 
             .fab-settings {
-                bottom: max(1.5rem, env(safe-area-inset-bottom, 1.5rem));
-                right: 1rem;
-                width: 50px;
-                height: 50px;
+                top: 0;
+                right: 0;
+                width: 44px;
+                height: 44px;
             }
         }
+
+        /* ============================================
+           TODAY / LESSONS
+           ============================================ */
+        .app-wrapper {
+            padding-bottom: max(8.5rem, calc(env(safe-area-inset-bottom) + 7.5rem));
+        }
+
+        .app-nav {
+            position: fixed;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: max(0.75rem, env(safe-area-inset-bottom));
+            width: min(640px, calc(100% - 1.5rem));
+            display: flex;
+            gap: 0.5rem;
+            padding: 0.4rem;
+            background: rgba(255,255,255,0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-full);
+            box-shadow: var(--shadow-lg);
+            z-index: 400;
+        }
+
+        .app-nav button {
+            flex: 1;
+            border: none;
+            background: transparent;
+            color: var(--gray-500);
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 0.9rem;
+            padding: 0.75rem 0.5rem;
+            border-radius: var(--radius-full);
+            cursor: pointer;
+        }
+
+        .app-nav button.active {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            color: white;
+        }
+
+        .today-step {
+            display: flex;
+            gap: 0.75rem;
+            align-items: flex-start;
+        }
+
+        .today-step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--primary-subtle);
+            color: var(--primary);
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .today-step.done .today-step-num {
+            background: var(--success-light);
+            color: var(--success);
+        }
+
+        .today-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+            margin-top: 1rem;
+        }
+
+        .today-actions .study-btn,
+        .btn-secondary,
+        .today-skip-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-secondary,
+        .today-skip-btn {
+            padding: 0.75rem 1.1rem;
+            border: 2px solid rgba(99, 102, 241, 0.15);
+            background: rgba(99, 102, 241, 0.04);
+            border-radius: var(--radius);
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-family: inherit;
+            cursor: pointer;
+            color: var(--gray-600);
+        }
+
+        .lesson-title {
+            font-size: 1.25rem;
+            margin-bottom: 0.35rem;
+        }
+
+        .lesson-meta,
+        .lesson-copy {
+            color: var(--gray-600);
+            font-size: 0.95rem;
+        }
+
+        .lesson-copy { margin-bottom: 0.75rem; }
+
+        .lesson-label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--gray-500);
+            font-weight: 600;
+            margin: 0.75rem 0 0.4rem;
+        }
+
+        .lesson-textarea,
+        .fill-input {
+            width: 100%;
+            padding: 0.875rem 1rem;
+            border: 2px solid transparent;
+            border-radius: var(--radius);
+            font-size: 0.95rem;
+            font-family: inherit;
+            background: rgba(99, 102, 241, 0.04);
+            color: var(--gray-800);
+            resize: vertical;
+        }
+
+        .lesson-textarea:focus,
+        .fill-input:focus {
+            outline: none;
+            border-color: var(--primary-light);
+            background: white;
+        }
+
+        .question-block {
+            padding: 0.85rem 0;
+            border-bottom: 1px solid rgba(99, 102, 241, 0.08);
+        }
+
+        .question-block:last-child { border-bottom: none; }
+
+        .question-prompt {
+            font-weight: 600;
+            margin-bottom: 0.6rem;
+        }
+
+        .choice-row {
+            display: flex;
+            gap: 0.5rem;
+            align-items: flex-start;
+            margin-bottom: 0.4rem;
+            font-size: 0.95rem;
+        }
+
+        .check-answer-btn { margin-top: 0.6rem; }
+
+        .answer-status {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .answer-status.ok { color: var(--success); }
+        .answer-status.bad { color: var(--danger); }
+
+        .video-shell {
+            position: relative;
+            width: 100%;
+            padding-top: 56.25%;
+            background: #111827;
+            border-radius: var(--radius);
+            overflow: hidden;
+            margin: 0.75rem 0;
+        }
+
+        .video-shell iframe,
+        .video-load-btn {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            border: 0;
+        }
+
+        .video-load-btn {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            font-family: inherit;
+            font-weight: 700;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .starter-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .starter-chip {
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            background: white;
+            border-radius: var(--radius-full);
+            padding: 0.35rem 0.7rem;
+            font-family: inherit;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .offline-starters {
+            margin: 0 0 0.75rem 1.1rem;
+            color: var(--gray-600);
+        }
+
+        .lesson-actions { margin-bottom: 0.75rem; }
+
+        .feedback-box {
+            margin-top: 0.75rem;
+            padding: 0.85rem;
+            background: var(--success-light);
+            border-radius: var(--radius);
+            white-space: pre-wrap;
+        }
+
+        .review-cap-banner {
+            display: none;
+            margin-bottom: 1rem;
+            padding: 0.9rem 1rem;
+            background: rgba(245, 158, 11, 0.12);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+            border-radius: var(--radius);
+        }
+
+        .tools-stack { display: flex; flex-direction: column; gap: 0.75rem; }
+
+        .fab-settings { top: 0; right: 0; }
     </style>
 </head>
 <body>
@@ -1512,9 +1753,85 @@
         <!-- HEADER -->
         <header class="header">
             <h1>Ultimate Flashcards</h1>
-            <p class="subtitle">Master German vocabulary</p>
+            <p class="subtitle">Today’s review and lesson</p>
+            <button class="fab-settings" id="fabSettings" onclick="openSettingsModal()" title="Settings">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+            </button>
         </header>
 
+        <nav class="app-nav" aria-label="Main">
+            <button type="button" data-view="today" class="active">Today</button>
+            <button type="button" data-view="cards">Cards</button>
+        </nav>
+
+        <div id="todayView">
+            <div class="glass-card" id="todayStepReview">
+                <div class="today-step">
+                    <div class="today-step-num">1</div>
+                    <div>
+                        <div class="section-label">Review</div>
+                        <p class="lesson-copy"><span id="todayDueCount">0</span> <span id="todayDueWord">cards</span> due. Review first, about 10 minutes. You can skip ahead.</p>
+                        <div class="today-actions">
+                            <button class="study-btn" type="button" id="todayStartReviewBtn">Review due cards</button>
+                            <button class="today-skip-btn" type="button" id="todaySkipReviewBtn">Skip to lesson</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card" id="todayStepLesson">
+                <div class="today-step">
+                    <div class="today-step-num">2</div>
+                    <div>
+                        <div class="section-label">Today’s lesson</div>
+                        <h2 class="lesson-title" id="todayLessonTitle">Loading…</h2>
+                        <p class="lesson-meta" id="todayLessonMeta">Next unfinished lesson in sequence</p>
+                        <div class="today-actions">
+                            <button class="study-btn" type="button" id="todayStartLessonBtn">Start lesson</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="section-label">Import weekly lessons</div>
+                <p class="lesson-copy">Paste or choose a lesson pack JSON file. It stays on this device.</p>
+                <div class="tools-stack">
+                    <div class="file-input-wrapper">
+                        <input type="file" id="packFileInput" accept="application/json,.json">
+                        <div class="file-btn">Import lesson pack</div>
+                    </div>
+                    <textarea class="lesson-textarea" id="packPaste" rows="5" placeholder='{"format":"german-flashcards-lessons","version":1,"lessons":[...]}'></textarea>
+                    <button class="btn-secondary" type="button" id="packPasteBtn">Import pasted pack</button>
+                    <div class="import-result" id="packImportResult" style="display:none;"></div>
+                    <div class="import-result" id="todayBanner" style="display:none;"></div>
+                </div>
+            </div>
+
+            <div class="glass-card">
+                <div class="section-label">Backup and restore</div>
+                <p class="lesson-copy">Full JSON backup includes cards, review dates, settings, deleted-card memory, and lesson progress.</p>
+                <div class="tools-stack">
+                    <button class="btn-secondary" type="button" id="backupDownloadBtn">Download backup</button>
+                    <div class="file-input-wrapper">
+                        <input type="file" id="backupFileInput" accept="application/json,.json">
+                        <div class="file-btn">Restore backup file</div>
+                    </div>
+                    <textarea class="lesson-textarea" id="backupPaste" rows="4" placeholder="Or paste backup JSON here"></textarea>
+                    <button class="btn-secondary" type="button" id="backupPasteBtn">Restore pasted backup</button>
+                    <div class="import-result" id="backupResult" style="display:none;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="lessonView" style="display:none;">
+            <div id="lessonBody"></div>
+        </div>
+
+        <div id="cardsView" style="display:none;">
         <!-- STUDY STATUS BANNER -->
         <div class="glass-card study-status" id="studyStatus">
             <div class="due-count" id="dueCount">0</div>
@@ -1565,11 +1882,19 @@
         <div class="glass-card study-complete" id="studyComplete" style="display: none;">
             <h2>🎉 All Done!</h2>
             <p>You've reviewed all due cards. Great work!</p>
-            <button class="study-btn" onclick="exitStudyMode()">Back to Home</button>
+            <button class="study-btn" onclick="exitStudyMode()">Back to Cards</button>
         </div>
 
         <!-- FLASHCARD SECTION -->
         <div class="flashcard-section" id="flashcardSection" style="display: none;">
+            <div class="review-cap-banner" id="reviewCapBanner">
+                You’ve reviewed for about 10 minutes. Continue to today’s lesson, or keep going.
+                <div class="today-actions">
+                    <button class="btn-secondary" type="button" id="reviewCapKeepBtn">Keep reviewing</button>
+                    <button class="study-btn" type="button" id="reviewCapSkipBtn">Continue to lesson</button>
+                </div>
+            </div>
+            <button class="exit-study-btn" id="todaySkipDuringReview" type="button" style="display: none;">Skip ahead to lesson</button>
             <button class="exit-study-btn" id="exitStudyBtn" onclick="exitStudyMode()" style="display: none;">← Exit Study Mode</button>
             <div class="flashcard-container">
                 <div class="flashcard-direction" id="flashcardDirection">DE → EN</div>
@@ -1646,6 +1971,7 @@
             <ul id="cardList">
                 <li class="empty-state">No cards added yet</li>
             </ul>
+        </div>
         </div>
 
         <!-- EDIT MODAL -->
@@ -1837,14 +2163,6 @@
         </div>
     </div>
 
-    <!-- FLOATING SETTINGS BUTTON -->
-    <button class="fab-settings" id="fabSettings" onclick="openSettingsModal()" title="Settings">
-        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-    </button>
-
     <!-- ============================================
          JAVASCRIPT
          ============================================ -->
@@ -1979,6 +2297,7 @@
                 german, english, example,
                 level: 0, nextReview: null, lastReview: null
             });
+            if (window.TodayApp) window.TodayApp.forgetDeletedCard(german);
             saveCards();
 
             germanInput.value = '';
@@ -1990,6 +2309,8 @@
         }
 
         function deleteCard(index) {
+            const removed = cards[index];
+            if (removed && window.TodayApp) window.TodayApp.rememberDeletedCard(removed.german);
             cards.splice(index, 1);
             saveCards();
             if (currentIndex >= cards.length) {
@@ -2001,12 +2322,13 @@
         // ============================================
         // STUDY MODE
         // ============================================
-        function startStudyMode() {
+        function startStudyMode(options) {
             studyQueue = getDueCards();
             if (studyQueue.length === 0) return;
 
             studyMode = true;
             studyIndex = 0;
+            window.studyFromToday = !!(options && options.fromToday);
 
             document.getElementById('addForm').style.display = 'none';
             document.getElementById('importExportSection').style.display = 'none';
@@ -2019,9 +2341,10 @@
             updateStudyCard();
         }
 
-        function exitStudyMode() {
+        function exitStudyMode(options) {
             studyMode = false;
             studyQueue = [];
+            window.studyFromToday = false;
 
             document.getElementById('addForm').style.display = 'block';
             document.getElementById('importExportSection').style.display = 'block';
@@ -2030,8 +2353,15 @@
             document.getElementById('exitStudyBtn').style.display = 'none';
             document.getElementById('navButtons').style.display = 'flex';
             document.getElementById('studyComplete').style.display = 'none';
+            const skipBtn = document.getElementById('todaySkipDuringReview');
+            if (skipBtn) skipBtn.style.display = 'none';
+            const cap = document.getElementById('reviewCapBanner');
+            if (cap) cap.style.display = 'none';
 
             updateDisplay();
+            if (options && options.stayOnToday && window.TodayApp) {
+                window.TodayApp.showView('today');
+            }
         }
 
         function getDirectionLabel(direction) {
@@ -2053,6 +2383,9 @@
         function updateStudyCard() {
             if (studyIndex >= studyQueue.length) {
                 document.getElementById('flashcardSection').style.display = 'none';
+                if (window.studyFromToday && window.TodayApp && window.TodayApp.onStudyFinishedFromToday()) {
+                    return;
+                }
                 document.getElementById('studyComplete').style.display = 'block';
                 return;
             }
@@ -2412,6 +2745,8 @@
             if (confirm("⚠️ Are you sure you want to delete ALL cards and settings?\n\nThis action cannot be undone.")) {
                 localStorage.removeItem('germanFlashcards');
                 localStorage.removeItem('germanFlashcardsSettings');
+                localStorage.removeItem('germanFlashcardsLessons');
+                localStorage.removeItem('germanFlashcardsDeleted');
                 location.reload();
             }
         }
@@ -2494,6 +2829,7 @@
                                 example: item.example || '',
                                 level: 0, nextReview: null, lastReview: null
                             });
+                            if (window.TodayApp) window.TodayApp.forgetDeletedCard(item.german);
                             added++;
                         }
                     }
@@ -2721,6 +3057,7 @@
                 german, english, example: '',
                 level: 0, nextReview: null, lastReview: null
             });
+            if (window.TodayApp) window.TodayApp.forgetDeletedCard(german);
 
             saveCards();
             closeScanModal();
@@ -2772,6 +3109,27 @@
         document.getElementById('editExampleInput').addEventListener('keypress', e => { if (e.key === 'Enter') saveEdit(); });
 
         // ============================================
+        // BRIDGE FOR TODAY / LESSONS
+        // ============================================
+        window.FC = {
+            get cards() { return cards; },
+            set cards(value) { cards = value; },
+            get settings() { return settings; },
+            get studyMode() { return studyMode; },
+            saveCards,
+            loadCards,
+            updateDisplay,
+            getDueCards,
+            startStudyMode,
+            exitStudyMode,
+            replaceSettings(next) {
+                settings = { ...DEFAULT_SETTINGS, ...next };
+                saveSettingsToStorage();
+                updateDirectionBadge();
+            }
+        };
+
+        // ============================================
         // INITIALIZATION
         // ============================================
         loadSettings();
@@ -2786,11 +3144,12 @@
                 navigator.serviceWorker.register('service-worker.js')
                     .then(registration => {
                         console.log('Service Worker registered:', registration.scope);
+                        registration.update();
                         registration.addEventListener('updatefound', () => {
                             const newWorker = registration.installing;
                             newWorker.addEventListener('statechange', () => {
                                 if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                                    console.log('New version available! Refresh to update.');
+                                    newWorker.postMessage({ type: 'SKIP_WAITING' });
                                 }
                             });
                         });
@@ -2798,8 +3157,20 @@
                     .catch(error => {
                         console.log('Service Worker registration failed:', error);
                     });
+
+                const hadController = !!navigator.serviceWorker.controller;
+                let refreshing = false;
+                navigator.serviceWorker.addEventListener('controllerchange', () => {
+                    if (!hadController || refreshing) return;
+                    refreshing = true;
+                    window.location.reload();
+                });
             });
         }
+    </script>
+    <script src="js/today.js"></script>
+    <script>
+        if (window.TodayApp) window.TodayApp.init();
     </script>
 </body>
 </html>
