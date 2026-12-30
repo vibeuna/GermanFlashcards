@@ -1,0 +1,439 @@
+{
+  "format": "german-flashcards-lessons",
+  "version": 1,
+  "packId": "starter-a1-a2",
+  "title": "Starter pack: A1 toward A2",
+  "lessons": [
+    {
+      "id": "starter-01-verb-second",
+      "title": "Verb-second word order",
+      "type": "grammar",
+      "minutes": 20,
+      "topic": "family",
+      "cards": [
+        {
+          "german": "die Familie, -n",
+          "english": "the family",
+          "example": "Meine Familie wohnt in Wien."
+        },
+        {
+          "german": "die Mutter, ¨-",
+          "english": "the mother",
+          "example": "Meine Mutter arbeitet heute."
+        },
+        {
+          "german": "der Vater, ¨-",
+          "english": "the father",
+          "example": "Mein Vater trinkt Kaffee."
+        }
+      ],
+      "explanation": "In a German main clause the conjugated verb is always in position 2. Position 1 can be the subject (Ich wohne in Wien) or another element such as a time word (Heute wohne ich in Wien). If something other than the subject comes first, the subject moves behind the verb. The verb does not stay at the end in a simple statement.",
+      "questions": [
+        {
+          "id": "v2-q1",
+          "type": "mcq",
+          "prompt": "Where does the conjugated verb go in a German main clause?",
+          "choices": [
+            "Always at the end",
+            "Always in position 2",
+            "Always in position 1",
+            "Right after the subject only"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "v2-q2",
+          "type": "mcq",
+          "prompt": "Which sentence is correct?",
+          "choices": [
+            "Heute ich fahre mit der U-Bahn.",
+            "Heute fahre ich mit der U-Bahn.",
+            "Heute fahren ich mit der U-Bahn.",
+            "Fahre heute ich mit der U-Bahn."
+          ],
+          "answer": 1
+        },
+        {
+          "id": "v2-q3",
+          "type": "fill",
+          "prompt": "Complete: Heute ___ ich zu Hause. (bleiben)",
+          "answers": ["bleibe"]
+        },
+        {
+          "id": "v2-q4",
+          "type": "fill",
+          "prompt": "Complete: Meine Mutter ___ in Wien. (wohnen)",
+          "answers": ["wohnt"]
+        },
+        {
+          "id": "v2-q5",
+          "type": "fill",
+          "prompt": "Write the sentence with Heute first: Ich arbeite heute. → Heute ___ ___ .",
+          "answers": ["arbeite ich", "arbeite ich."]
+        }
+      ]
+    },
+    {
+      "id": "starter-02-articles",
+      "title": "Articles: der, die, das",
+      "type": "grammar",
+      "minutes": 20,
+      "topic": "shopping",
+      "cards": [
+        {
+          "german": "der Supermarkt, ¨-e",
+          "english": "the supermarket",
+          "example": "Ich gehe in den Supermarkt."
+        },
+        {
+          "german": "das Brot, -e",
+          "english": "the bread",
+          "example": "Das Brot ist frisch."
+        },
+        {
+          "german": "die Milch",
+          "english": "the milk",
+          "example": "Ich kaufe die Milch im Supermarkt."
+        }
+      ],
+      "explanation": "Every German noun has a grammatical gender: masculine (der), feminine (die), or neuter (das). Learn the article together with the noun. In the plural, the definite article is always die: der Apfel → die Äpfel, das Brot → die Brote. There is no plural article change for gender.",
+      "questions": [
+        {
+          "id": "art-q1",
+          "type": "mcq",
+          "prompt": "Which article goes with Brot?",
+          "choices": ["der Brot", "die Brot", "das Brot", "dem Brot"],
+          "answer": 2
+        },
+        {
+          "id": "art-q2",
+          "type": "fill",
+          "prompt": "Complete: ___ Milch ist kalt.",
+          "answers": ["die", "Die"]
+        },
+        {
+          "id": "art-q3",
+          "type": "fill",
+          "prompt": "Complete: ___ Supermarkt ist groß.",
+          "answers": ["der", "Der"]
+        },
+        {
+          "id": "art-q4",
+          "type": "mcq",
+          "prompt": "What is the plural of der Apfel?",
+          "choices": ["der Äpfel", "die Apfel", "die Äpfel", "das Äpfel"],
+          "answer": 2
+        },
+        {
+          "id": "art-q5",
+          "type": "fill",
+          "prompt": "Complete: ___ Brote sind frisch. (plural article)",
+          "answers": ["die", "Die"]
+        }
+      ]
+    },
+    {
+      "id": "starter-03-introduce-video",
+      "title": "Introduce yourself in German",
+      "type": "video",
+      "minutes": 20,
+      "topic": "family",
+      "cards": [],
+      "video": {
+        "youtubeId": "Yaelm87PTvg",
+        "title": "Introduce yourself in German (for absolute beginners)",
+        "start": 0,
+        "end": 249
+      },
+      "questions": [
+        {
+          "id": "vid1-q1",
+          "type": "mcq",
+          "prompt": "What do speakers say when they give their name?",
+          "choices": [
+            "Ich wohne …",
+            "Ich heiße …",
+            "Ich arbeite …",
+            "Ich fahre …"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "vid1-q2",
+          "type": "mcq",
+          "prompt": "Which city do speakers mention as a place they come from?",
+          "choices": ["Hamburg", "Wien", "Zürich", "Salzburg"],
+          "answer": 2
+        },
+        {
+          "id": "vid1-q3",
+          "type": "fill",
+          "prompt": "One speaker is a teacher. Which two subjects does that person teach? (English or German)",
+          "answers": [
+            "history and geography",
+            "geschichte und geografie",
+            "geschichte und geographie",
+            "history and geography.",
+            "Geschichte und Geografie"
+          ]
+        },
+        {
+          "id": "vid1-q4",
+          "type": "mcq",
+          "prompt": "Which hobby is mentioned in the video?",
+          "choices": [
+            "Skiing",
+            "Cycling / riding a bike",
+            "Playing chess",
+            "Gardening"
+          ],
+          "answer": 1
+        }
+      ],
+      "summaryPrompt": "Write 4–6 short German sentences introducing yourself: name, where you come from, where you live, job or studies, and one hobby. Use Ich heiße…, Ich komme aus…, Ich wohne in….",
+      "offlineExercise": {
+        "prompt": "You cannot play the video offline. Write a short self-introduction in German (name, origin, city, job or studies, hobby). Then translate these phrases: My name is… / I come from… / I live in… / My hobby is…",
+        "starters": [
+          "Ich heiße …",
+          "Ich komme aus …",
+          "Ich wohne in …",
+          "Mein Hobby ist …"
+        ]
+      }
+    },
+    {
+      "id": "starter-04-possessives",
+      "title": "Possessives: mein and meine",
+      "type": "grammar",
+      "minutes": 20,
+      "topic": "family",
+      "cards": [
+        {
+          "german": "die Schwester, -n",
+          "english": "the sister",
+          "example": "Meine Schwester wohnt in Wien."
+        },
+        {
+          "german": "der Bruder, ¨-",
+          "english": "the brother",
+          "example": "Mein Bruder arbeitet heute."
+        }
+      ],
+      "explanation": "mein (my) changes like ein. Use mein with masculine and neuter nouns in the nominative: mein Vater, mein Kind. Use meine with feminine nouns and all plurals: meine Mutter, meine Schwestern. The same pattern works for dein (your).",
+      "questions": [
+        {
+          "id": "pos-q1",
+          "type": "mcq",
+          "prompt": "Which form is correct?",
+          "choices": [
+            "meine Vater",
+            "mein Vater",
+            "meinen Vater (as subject)",
+            "mein Mutter"
+          ],
+          "answer": 1
+        },
+        {
+          "id": "pos-q2",
+          "type": "fill",
+          "prompt": "Complete: ___ Mutter heißt Eva.",
+          "answers": ["meine", "Meine"]
+        },
+        {
+          "id": "pos-q3",
+          "type": "fill",
+          "prompt": "Complete: ___ Bruder wohnt in Wien.",
+          "answers": ["mein", "Mein"]
+        },
+        {
+          "id": "pos-q4",
+          "type": "mcq",
+          "prompt": "Choose the correct phrase for “my family”.",
+          "choices": ["mein Familie", "meine Familie", "meinen Familie", "meiner Familie"],
+          "answer": 1
+        },
+        {
+          "id": "pos-q5",
+          "type": "fill",
+          "prompt": "Complete: ___ Schwester arbeitet heute.",
+          "answers": ["meine", "Meine"]
+        }
+      ]
+    },
+    {
+      "id": "starter-05-accusative",
+      "title": "The accusative on public transport",
+      "type": "grammar",
+      "minutes": 20,
+      "topic": "public transport in Vienna",
+      "cards": [
+        {
+          "german": "die U-Bahn, -en",
+          "english": "the underground / subway",
+          "example": "Ich nehme die U-Bahn."
+        },
+        {
+          "german": "die Straßenbahn, -en",
+          "english": "the tram",
+          "example": "Die Straßenbahn kommt gleich."
+        },
+        {
+          "german": "der Bahnhof, ¨-e",
+          "english": "the station",
+          "example": "Ich gehe zum Bahnhof."
+        },
+        {
+          "german": "die Fahrkarte, -n",
+          "english": "the ticket",
+          "example": "Ich kaufe eine Fahrkarte."
+        }
+      ],
+      "explanation": "The accusative marks the direct object. Only masculine articles change: der → den, ein → einen. Feminine, neuter, and plural stay the same: die U-Bahn, das Ticket, die Fahrkarten. Example: Ich sehe den Bus. Ich nehme die Straßenbahn. Ich kaufe eine Fahrkarte.",
+      "questions": [
+        {
+          "id": "akk-q1",
+          "type": "mcq",
+          "prompt": "Which article changes in the accusative?",
+          "choices": [
+            "Only feminine (die)",
+            "Only neuter (das)",
+            "Only masculine (der → den)",
+            "All articles change"
+          ],
+          "answer": 2
+        },
+        {
+          "id": "akk-q2",
+          "type": "fill",
+          "prompt": "Complete: Ich nehme ___ U-Bahn.",
+          "answers": ["die"]
+        },
+        {
+          "id": "akk-q3",
+          "type": "fill",
+          "prompt": "Complete: Ich sehe ___ Bus. (der Bus)",
+          "answers": ["den"]
+        },
+        {
+          "id": "akk-q4",
+          "type": "fill",
+          "prompt": "Complete: Ich kaufe ___ Fahrkarte. (eine)",
+          "answers": ["eine"]
+        },
+        {
+          "id": "akk-q5",
+          "type": "mcq",
+          "prompt": "Which sentence is correct?",
+          "choices": [
+            "Ich nehme den Straßenbahn.",
+            "Ich nehme die Straßenbahn.",
+            "Ich nehme der Straßenbahn.",
+            "Ich nehme das Straßenbahn."
+          ],
+          "answer": 1
+        }
+      ]
+    },
+    {
+      "id": "starter-06-morning-video",
+      "title": "Morning routine in slow German",
+      "type": "video",
+      "minutes": 20,
+      "topic": "daily routine",
+      "cards": [
+        {
+          "german": "der Morgen, -",
+          "english": "the morning",
+          "example": "Am Morgen trinke ich Kaffee."
+        }
+      ],
+      "video": {
+        "youtubeId": "LQiHX6OY_BI",
+        "title": "Our Morning Routine in Slow German",
+        "start": 0,
+        "end": 494
+      },
+      "questions": [
+        {
+          "id": "vid2-q1",
+          "type": "mcq",
+          "prompt": "What time does Janusz finally get up?",
+          "choices": ["7 Uhr", "8 Uhr", "9 Uhr", "10 Uhr"],
+          "answer": 3
+        },
+        {
+          "id": "vid2-q2",
+          "type": "mcq",
+          "prompt": "What music does Janusz listen to in the shower?",
+          "choices": ["Jazz", "Hip Hop", "Classical music", "Pop only"],
+          "answer": 1
+        },
+        {
+          "id": "vid2-q3",
+          "type": "fill",
+          "prompt": "How does Cari usually go to the office? (German or English)",
+          "answers": [
+            "mit dem Fahrrad",
+            "mit dem fahrrad",
+            "by bike",
+            "by bicycle",
+            "Fahrrad",
+            "fahrrad",
+            "bike",
+            "bicycle"
+          ]
+        },
+        {
+          "id": "vid2-q4",
+          "type": "mcq",
+          "prompt": "When does Cari usually get up?",
+          "choices": [
+            "Around 6:00",
+            "Around 8:00, sometimes 8:30",
+            "At 10:00 like Janusz",
+            "At noon"
+          ],
+          "answer": 1
+        }
+      ],
+      "summaryPrompt": "Summarise Janusz’s morning in 4–6 short German sentences. Include getting up, showering, and coffee if you remember them. Then write 2 sentences about your own morning.",
+      "offlineExercise": {
+        "prompt": "You cannot play the video offline. Describe a simple morning routine in German: when you get up, what you do first, and how you go to work or school.",
+        "starters": [
+          "Ich stehe um … Uhr auf.",
+          "Zuerst …",
+          "Dann …",
+          "Ich fahre mit …"
+        ]
+      }
+    },
+    {
+      "id": "starter-07-work-writing",
+      "title": "Write about work and your day",
+      "type": "writing",
+      "minutes": 20,
+      "topic": "work",
+      "cards": [
+        {
+          "german": "die Arbeit",
+          "english": "work",
+          "example": "Meine Arbeit beginnt um neun Uhr."
+        },
+        {
+          "german": "der Kollege, -n",
+          "english": "the colleague (male)",
+          "example": "Mein Kollege kommt aus Wien."
+        }
+      ],
+      "prompt": "Write 8–10 short German sentences about a workday or study day. Say when you start, how you travel, what you do, and when you finish. Use verb-second word order. If you can, use one accusative object (for example: Ich nehme die U-Bahn).",
+      "starters": [
+        "Am Morgen stehe ich um … Uhr auf.",
+        "Ich fahre mit … zur Arbeit.",
+        "Meine Arbeit beginnt um …",
+        "Heute arbeite ich …",
+        "Mein Kollege / meine Kollegin …",
+        "Am Abend …"
+      ]
+    }
+  ]
+}
