@@ -13,6 +13,7 @@ A premium, high-performance Progressive Web App (PWA) for German vocabulary and 
 - **Spaced Repetition (SRS)**: Six review grades with customizable intervals.
 - **Lessons**: Grammar, YouTube video, and writing activities from a documented JSON pack. Progress and drafts autosave locally.
 - **Tutor loop**: Share/copy a plain-text pack, then paste feedback and optional new cards.
+- **German dictation**: A mic button on lesson free-text fields records on the device, recognizes German only, and inserts the transcript at the cursor.
 - **OCR Scanning**: Camera scan with Tesseract.js.
 - **Privacy First**: `localStorage` only. Imported weekly packs never leave the device.
 - **PWA Support**: Offline app shell. The service worker updates from the network when online and does not cache YouTube.
@@ -209,6 +210,22 @@ Example: Meine Kollegin kommt aus Wien.
 
 Restore replaces cards, settings, deleted-card memory, and lesson progress on this device after confirmation. Invalid backups are rejected.
 
+---
+
+## German dictation
+
+Writing answers, video summaries, offline exercises, and fill-in answers have a **Mic** button. Recognition is locked to German. The transcript is inserted at the cursor so it can be edited before sharing.
+
+The first use asks before downloading the speech model. The French/German pack `fr-de.tzf.gz` is 32,274,593 bytes and the required Silero voice detector is 1,936,861 bytes, about 32.6 MB together. That download can use mobile data. After it is cached, dictation works offline. The model files are not stored in this repository.
+
+The single-threaded TinyASR WebAssembly runtime is vendored in `vendor/tinyasr/` under the Apache License 2.0. It does not need COOP or COEP headers, so it runs on GitHub Pages. Audio is not uploaded.
+
+If the microphone is denied or the browser cannot run the runtime, the field still accepts typing. Phone keyboard dictation is another way to enter German.
+
+When a field was filled by dictation, the tutor pack marks that text with `(spoken)` and adds: `Note: spoken. Mistakes may be recognition errors.` The lesson JSON schema and the tutor feedback paste format are unchanged.
+
+Speech runtime: [TinyASR](https://github.com/dkaraush/tinyasr). Model files: [TelegramMessenger/TinyASR](https://huggingface.co/TelegramMessenger/TinyASR).
+
 Existing installs keep `germanFlashcards` and `germanFlashcardsSettings`. The new keys are `germanFlashcardsLessons` and `germanFlashcardsDeleted`.
 
 ---
@@ -217,7 +234,8 @@ Existing installs keep `germanFlashcards` and `germanFlashcardsSettings`. The ne
 
 - **Frontend**: Vanilla HTML5, CSS3, and ES6+ JavaScript. No build step.
 - **OCR**: [Tesseract.js](https://tesseract.projectnaptha.com/)
-- **PWA**: Service worker with network-first app shell updates and cache fallback offline
+- **Speech**: On-device TinyASR dictation, German only, model cached after the first agreed download
+- **PWA**: Service worker with network-first app shell updates and cache fallback offline. The speech-model cache is kept across app updates.
 - **Storage**: `localStorage`
 
 ---
