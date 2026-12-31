@@ -1723,6 +1723,86 @@
             color: var(--gray-600);
         }
 
+        .dictation-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 0.6rem;
+            margin-top: 0.55rem;
+        }
+
+        .mic-btn {
+            flex: 0 0 auto;
+            min-width: 4.2rem;
+            border: 1px solid rgba(99, 102, 241, 0.25);
+            background: white;
+            color: var(--gray-800);
+            border-radius: var(--radius-full);
+            padding: 0.45rem 0.8rem;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .mic-btn.is-recording {
+            background: #b42318;
+            border-color: #b42318;
+            color: white;
+        }
+
+        .mic-btn:disabled {
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        .speech-status {
+            margin: 0;
+            color: var(--gray-600);
+            font-size: 0.8rem;
+            line-height: 1.35;
+        }
+
+        .speech-status[data-kind="error"] { color: #b42318; }
+        .speech-status[data-kind="ok"] { color: #067647; }
+
+        .speech-consent {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding: 1rem 1rem max(6.5rem, calc(env(safe-area-inset-bottom) + 5.5rem));
+            z-index: 1100;
+        }
+
+        .speech-consent[hidden] { display: none; }
+
+        .speech-consent-card {
+            width: min(28rem, 100%);
+            background: white;
+            border-radius: 1rem;
+            padding: 1rem 1rem 1.1rem;
+            box-shadow: 0 16px 40px rgba(15, 23, 42, 0.2);
+        }
+
+        .speech-consent-card h2 {
+            font-size: 1.05rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .speech-consent-card p {
+            color: var(--gray-600);
+            font-size: 0.9rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .speech-consent-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.8rem;
+        }
+
         .lesson-actions { margin-bottom: 0.75rem; }
 
         .feedback-box {
@@ -3168,6 +3248,18 @@
             });
         }
     </script>
+    <div class="speech-consent" id="speechConsent" hidden>
+        <div class="speech-consent-card" role="dialog" aria-labelledby="speechConsentTitle" aria-modal="true">
+            <h2 id="speechConsentTitle">Download German speech model?</h2>
+            <p id="speechConsentSize">About 31 MB.</p>
+            <p>This download can use mobile data. After it finishes, dictation works offline. Audio stays on this device and is recognized as German.</p>
+            <div class="speech-consent-actions">
+                <button type="button" class="btn-primary" id="speechConsentYes">Download</button>
+                <button type="button" class="btn-secondary" id="speechConsentNo">Not now</button>
+            </div>
+        </div>
+    </div>
+    <script src="js/speech.js"></script>
     <script src="js/today.js"></script>
     <script>
         if (window.TodayApp) window.TodayApp.init();

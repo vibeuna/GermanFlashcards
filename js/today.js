@@ -557,9 +557,30 @@
 
     function draftFor(lessonId) {
         if (!state.progress.drafts[lessonId]) {
-            state.progress.drafts[lessonId] = { writing: '', summary: '', fills: {}, mcq: {}, offline: '' };
+            state.progress.drafts[lessonId] = { writing: '', summary: '', fills: {}, mcq: {}, offline: '', spoken: {} };
         }
+        if (!state.progress.drafts[lessonId].spoken) state.progress.drafts[lessonId].spoken = {};
         return state.progress.drafts[lessonId];
+    }
+
+    function dictationControls(fieldKey) {
+        return '<div class="dictation-row">' +
+            '<button type="button" class="mic-btn" data-dictate="' + escapeHtml(fieldKey) +
+            '" aria-pressed="false">Mic</button>' +
+            '<p class="speech-status" data-speech-status="' + escapeHtml(fieldKey) + '" hidden></p>' +
+            '</div>';
+    }
+
+    function markSpoken(fieldKey) {
+        const lessonId = state.currentLessonId;
+        if (!lessonId || !fieldKey) return;
+        const draft = draftFor(lessonId);
+        draft.spoken[fieldKey] = true;
+        scheduleSave();
+    }
+
+    function spokenNote(draft, fieldKey) {
+        return draft.spoken && draft.spoken[fieldKey] ? ' (spoken)' : '';
     }
 
     function renderLesson(lesson) {
@@ -587,8 +608,9 @@
             if (lesson.summaryPrompt) {
                 html += '<div class="glass-card"><div class="section-label">Summary</div>';
                 html += '<p class="lesson-copy">' + escapeHtml(lesson.summaryPrompt) + '</p>';
-                html += '<textarea class="lesson-textarea" id="lessonSummary" rows="5" placeholder="Write a short summary…">' +
-                    escapeHtml(draft.summary || '') + '</textarea></div>';
+                html += '<textarea class="lesson-textarea" id="lessonSummary" data-speech-field="summary" rows="5" placeholder="Write or speak a short summary…">' +
+                    escapeHtml(draft.summary || '') + '</textarea>';
+                html += dictationControls('summary') + '</div>';
             }
             html += renderOfflineBlock(lesson, draft);
         }
@@ -604,8 +626,9 @@
                 });
                 html += '</div>';
             }
-            html += '<textarea class="lesson-textarea" id="lessonWriting" rows="8" placeholder="Write here…">' +
-                escapeHtml(draft.writing || '') + '</textarea></div>';
+            html += '<textarea class="lesson-textarea" id="lessonWriting" data-speech-field="writing" rows="8" placeholder="Write or speak here…">' +
+                escapeHtml(draft.writing || '') + '</textarea>';
+            html += dictationControls('writing') + '</div>';
         }
 
         html += '<div class="glass-card">';
@@ -649,7 +672,9 @@
                 });
             } else {
                 html += '<input class="fill-input" type="text" data-fill="' + escapeHtml(question.id) +
+                    '" data-speech-field="fill:' + escapeHtml(question.id) +
                     '" value="' + escapeHtml(draft.fills[question.id] || '') + '" autocomplete="off" autocapitalize="off">';
+                html += dictationControls('fill:' + question.id);
             }
             html += '<button type="button" class="btn-secondary check-answer-btn" data-check="' +
                 escapeHtml(question.id) + '">Check</button>';
@@ -695,8 +720,9 @@
             });
             html += '</ul>';
         }
-        html += '<textarea class="lesson-textarea" id="lessonOffline" rows="5" placeholder="Write the offline exercise…">' +
-            escapeHtml(draft.offline || '') + '</textarea></div>';
+        html += '<textarea class="lesson-textarea" id="lessonOffline" data-speech-field="offline" rows="5" placeholder="Write or speak the offline exercise…">' +
+            escapeHtml(draft.offline || '') + '</textarea>';
+        html += dictationControls('offline') + '</div>';
         return html;
     }
 
@@ -767,6 +793,7 @@
         if (applyBtn) applyBtn.addEventListener('click', function () { applyFeedback(lesson); });
         const completeBtn = $('completeLessonBtn');
         if (completeBtn) completeBtn.addEventListener('click', function () { completeLesson(lesson); });
+        if (window.SpeechDictation) window.SpeechDictation.bindLesson();
     }
 
     function persistDraft(lesson) {
@@ -778,8 +805,13 @@
         if (summary) draft.summary = summary.value;
         if (offline) draft.offline = offline.value;
         document.querySelectorAll('.fill-input').forEach(function (input) {
-            draft.fills[input.getAttribute('data-fill')] = input.value;
+            const id = input.getAttribute('data-fill');
+            draft.fills[id] = input.value;
+            if (!String(input.value || '').trim()) delete draft.spoken['fill:' + id];
         });
+        if (writing && !writing.value.trim()) delete draft.spoken.writing;
+        if (summary && !summary.value.trim()) delete draft.spoken.summary;
+        if (offline && !offline.value.trim()) delete draft.spoken.offline;
         (lesson.questions || []).forEach(function (question) {
             if (question.type !== 'mcq') return;
             const chosen = document.querySelector('input[name="q-' + question.id + '"]:checked');
@@ -851,9 +883,34 @@
             lines.push('Time range: ' + formatSeconds(lesson.video.start || 0) +
                 (lesson.video.end ? ' – ' + formatSeconds(lesson.video.end) : ' – end'));
         }
+        const draft = draftFor(lesson.id);
         const text = learnerText(lesson);
         lines.push('Learner text:');
-        lines.push(text || '(none)');
+        if (lesson.type === 'writing') {
+            lines.push((text || '(none)') + (text ? spokenNote(draft, 'writing') : ''));
+        } else if (lesson.type === 'video') {
+            if (draft.summary) lines.push(draft.summary + spokenNote(draft, 'summary'));
+            if (draft.offline) lines.push(draft.offline + spokenNote(draft, 'offline'));
+            if (!draft.summary && !draft.offline) lines.push('(none)');
+        } else {
+            const spokenFills = (lesson.questions || []).filter(function (question) {
+                return question.type !== 'mcq' && draft.spoken && draft.spoken['fill:' + question.id] &&
+                    String(draft.fills[question.id] || '').trim();
+            });
+            if (!spokenFills.length) {
+                lines.push(text || '(none)');
+            } else {
+                spokenFills.forEach(function (question) {
+                    lines.push(draft.fills[question.id] + ' (spoken)');
+                });
+            }
+        }
+        const spokenUsed = draft.spoken && Object.keys(draft.spoken).some(function (key) {
+            return draft.spoken[key];
+        });
+        if (spokenUsed) {
+            lines.push('Note: spoken. Mistakes may be recognition errors.');
+        }
         const wrong = (state.progress.wrongLog || []).filter(function (item) {
             return item.lessonId === lesson.id;
         });
@@ -863,7 +920,8 @@
         } else {
             wrong.forEach(function (item, index) {
                 lines.push((index + 1) + '. ' + item.prompt);
-                lines.push('   I wrote: ' + (item.given || '(blank)'));
+                const spokenFill = draft.spoken && draft.spoken['fill:' + item.questionId];
+                lines.push('   I wrote: ' + (item.given || '(blank)') + (spokenFill ? ' (spoken)' : ''));
                 lines.push('   Expected: ' + item.expected);
             });
         }
@@ -1233,6 +1291,7 @@
         skipTodayReview: skipTodayReview,
         parsePackText: parsePackText,
         parseFeedback: parseFeedback,
-        foldGerman: foldGerman
+        foldGerman: foldGerman,
+        markSpoken: markSpoken
     };
 })();

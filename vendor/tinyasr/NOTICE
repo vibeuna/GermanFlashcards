@@ -1,0 +1,38 @@
+TinyASR WebAssembly runtime
+===========================
+
+This directory vendors the single-threaded WebAssembly builds published by
+the TinyASR project:
+
+- tinyasr.wasm
+- tinyasr-relaxed.wasm
+
+Source: https://github.com/dkaraush/tinyasr
+Files:  web/tinyasr.wasm and web/tinyasr-relaxed.wasm on branch main
+Retrieved: 2026-12-31
+
+SHA-256:
+- tinyasr.wasm
+  feaf674f85b66ff80243397f3c10f103d5eef92ffae277490601ea45af2eb0e7
+- tinyasr-relaxed.wasm
+  02f5b68c069a71596817992adfdfeb1657e979b39fdb9463c48ecbef7acf1e1d
+
+tinyasr, including these runtime builds, is licensed under the Apache
+License 2.0. The license text is in LICENSE in this directory.
+
+The German speech model is not stored in this repository. On first use,
+after the learner agrees, the app downloads:
+
+- models/fr-de.tzf.gz (French and German pack)
+- models/silero_vad.onnx.gz (Silero voice activity detection)
+
+from https://huggingface.co/TelegramMessenger/TinyASR
+pinned revision 0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239.
+
+Those model files are also Apache License 2.0. Silero VAD is MIT.
+The models were trained primarily on YODAS v3 (ESPnet, CC BY 3.0).
+
+The multi-threaded builds (tinyasr-mt.wasm and tinyasr-mt-relaxed.wasm)
+are not included. They need SharedArrayBuffer and cross-origin isolation,
+which GitHub Pages cannot provide. The single-threaded builds run without
+COOP or COEP headers.

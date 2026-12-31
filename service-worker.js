@@ -1,9 +1,12 @@
-const CACHE_NAME = 'ultimate-flashcards-v2';
+const CACHE_NAME = 'ultimate-flashcards-v3';
+const ASR_CACHE = 'german-flashcards-asr-v1';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './js/today.js',
+  './js/speech.js',
+  './js/speech-worker.js',
   './lessons/starter.json',
   './icons/icon-192.png',
   './icons/icon-512.png'
@@ -39,6 +42,7 @@ function isAppShellRequest(request, url) {
     url.pathname.endsWith('.js') ||
     url.pathname.endsWith('.css') ||
     url.pathname.endsWith('.json') ||
+    url.pathname.endsWith('.wasm') ||
     url.pathname.endsWith('/')
   );
 }
@@ -56,7 +60,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((cacheNames) => Promise.all(
         cacheNames
-          .filter((name) => name !== CACHE_NAME)
+          .filter((name) => name !== CACHE_NAME && name !== ASR_CACHE)
           .map((name) => caches.delete(name))
       ))
       .then(() => self.clients.claim())
