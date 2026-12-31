@@ -1,10 +1,11 @@
-const CACHE_NAME = 'ultimate-flashcards-v3';
+const CACHE_NAME = 'ultimate-flashcards-v4';
 const ASR_CACHE = 'german-flashcards-asr-v1';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.json',
   './js/today.js',
+  './js/feedback-parser.js',
   './js/speech.js',
   './js/speech-worker.js',
   './lessons/starter.json',
@@ -50,7 +51,12 @@ function isAppShellRequest(request, url) {
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => Promise.all(APP_SHELL.map((url) =>
+        fetch(url, { cache: 'no-cache' }).then((response) => {
+          if (!response.ok) throw new Error('Could not cache ' + url);
+          return cache.put(url, response);
+        })
+      )))
       .then(() => self.skipWaiting())
   );
 });
@@ -95,7 +101,7 @@ self.addEventListener('fetch', (event) => {
 async function networkFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   try {
-    const networkResponse = await fetch(request);
+    const networkResponse = await fetch(request, { cache: 'no-cache' });
     if (networkResponse && networkResponse.ok) {
       cache.put(request, networkResponse.clone());
     }
