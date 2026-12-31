@@ -30,6 +30,8 @@
             answers: {},
             wrongLog: [],
             feedback: {},
+            generalFeedback: null,
+            lastSharedLessonId: null,
             starterInstalled: false,
             importedPackIds: []
         };
@@ -478,6 +480,69 @@
             startLessonBtn.disabled = !reviewCleared;
             if (!reviewCleared) startLessonBtn.textContent = 'Review or skip first';
         }
+        renderPastLessons();
+        renderTodayFeedbackTarget();
+    }
+
+    function renderPastLessons() {
+        const list = $('pastLessonsList');
+        if (!list) return;
+        const done = state.progress.completedIds || [];
+        const lessons = done.map(getLesson).filter(Boolean);
+        if (!lessons.length) {
+            list.innerHTML = '<p class="lesson-meta">No finished lessons yet.</p>';
+            return;
+        }
+        list.innerHTML = lessons.map(function (lesson) {
+            const saved = state.progress.feedback[lesson.id] && state.progress.feedback[lesson.id].text;
+            return '<div class="past-lesson-row">' +
+                '<div><strong>' + escapeHtml(lesson.title) + '</strong>' +
+                '<span class="lesson-meta">' + escapeHtml(labelForType(lesson.type)) +
+                (saved ? ' · feedback saved' : '') + '</span></div>' +
+                '<button type="button" class="btn-secondary" data-reopen="' + escapeHtml(lesson.id) + '">Open</button>' +
+                '</div>';
+        }).join('');
+        list.querySelectorAll('[data-reopen]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                startLesson(btn.getAttribute('data-reopen'));
+            });
+        });
+    }
+
+    function lessonIdFromFeedback(text) {
+        const match = String(text || '').match(/^\s*Lesson:\s*([A-Za-z0-9._-]+)/m);
+        if (!match) return null;
+        return getLesson(match[1]) ? match[1] : null;
+    }
+
+    function resolveFeedbackLesson(text, explicitLesson) {
+        if (explicitLesson) return explicitLesson;
+        const fromText = lessonIdFromFeedback(text);
+        if (fromText) return getLesson(fromText);
+        if (state.progress.lastSharedLessonId) return getLesson(state.progress.lastSharedLessonId);
+        return null;
+    }
+
+    function renderTodayFeedbackTarget() {
+        const target = $('todayFeedbackTarget');
+        if (!target) return;
+        const paste = ($('todayFeedbackPaste') && $('todayFeedbackPaste').value) || '';
+        const lesson = resolveFeedbackLesson(paste, null);
+        if (lesson) {
+            target.textContent = 'This reply will be saved with: ' + lesson.title;
+        } else {
+            target.textContent = 'No lesson matched. This reply will be saved as general feedback.';
+        }
+        const saved = $('todaySavedFeedback');
+        if (!saved) return;
+        const general = state.progress.generalFeedback;
+        if (general && general.text) {
+            saved.hidden = false;
+            saved.innerHTML = '<strong>Saved general feedback</strong><p>' + escapeHtml(general.text) + '</p>';
+        } else {
+            saved.hidden = true;
+            saved.innerHTML = '';
+        }
     }
 
     function labelForType(type) {
@@ -643,7 +708,10 @@
         html += '<label class="lesson-label" for="feedbackPaste">Paste tutor feedback</label>';
         html += '<textarea class="lesson-textarea" id="feedbackPaste" rows="6" placeholder="FEEDBACK&#10;…&#10;&#10;NEW CARDS&#10;die Familie, -n | the family | Meine Familie wohnt in Wien.">' +
             escapeHtml((state.progress.feedback[lesson.id] && state.progress.feedback[lesson.id].raw) || '') + '</textarea>';
+        html += '<div class="feedback-actions">';
+        html += '<button type="button" class="btn-secondary" id="feedbackPasteBtn">Paste</button>';
         html += '<button type="button" class="btn-secondary" id="applyFeedbackBtn">Apply feedback</button>';
+        html += '</div>';
         html += '<div class="import-result" id="feedbackResult" style="display:none;"></div>';
         if (state.progress.feedback[lesson.id] && state.progress.feedback[lesson.id].text) {
             html += '<div class="feedback-box"><strong>Saved feedback</strong><p>' +
@@ -793,6 +861,10 @@
         if (shareBtn) shareBtn.addEventListener('click', function () { shareTutorPack(lesson); });
         const applyBtn = $('applyFeedbackBtn');
         if (applyBtn) applyBtn.addEventListener('click', function () { applyFeedback(lesson); });
+        const pasteBtn = $('feedbackPasteBtn');
+        if (pasteBtn) pasteBtn.addEventListener('click', function () {
+            pasteInto('feedbackPaste', 'feedbackResult');
+        });
         const completeBtn = $('completeLessonBtn');
         if (completeBtn) completeBtn.addEventListener('click', function () { completeLesson(lesson); });
         if (window.SpeechDictation) window.SpeechDictation.bindLesson();
@@ -961,12 +1033,18 @@
         return lines.join('\n');
     }
 
+    function rememberSharedLesson(lesson) {
+        state.progress.lastSharedLessonId = lesson.id;
+        saveProgress();
+    }
+
     async function shareTutorPack(lesson) {
         persistDraft(lesson);
         const text = buildTutorText(lesson);
         try {
             if (navigator.share) {
                 await navigator.share({ title: lesson.title, text: text });
+                rememberSharedLesson(lesson);
                 showBanner('shareResult', 'Shared tutor pack.', 'success');
                 return;
             }
@@ -975,9 +1053,11 @@
         }
         try {
             await navigator.clipboard.writeText(text);
+            rememberSharedLesson(lesson);
             showBanner('shareResult', 'Copied tutor pack to the clipboard.', 'success');
         } catch (err) {
             fallbackCopy(text);
+            rememberSharedLesson(lesson);
         }
     }
 
@@ -995,6 +1075,14 @@
         document.body.removeChild(area);
     }
 
+    function isFenceLine(line) {
+        return /^```/.test(line);
+    }
+
+    function isDecorationLine(line) {
+        return /^[-*_=~.•\s]+$/.test(line);
+    }
+
     function parseFeedback(text) {
         if (typeof text !== 'string' || !text.trim()) {
             return { ok: false, error: 'Paste tutor feedback first' };
@@ -1005,10 +1093,15 @@
         }
 
         const lines = text.replace(/\r\n/g, '\n').split('\n');
-        let mode = 'feedback';
+        const hasHeader = lines.some(function (raw) {
+            const line = raw.trim();
+            return (/^feedback\b/i.test(line) && line.length < 20) || (/^new cards\b/i.test(line) && line.length < 20);
+        });
+        let mode = hasHeader ? 'preamble' : 'feedback';
         const feedbackLines = [];
         const cards = [];
         let pending = {};
+        let skipped = 0;
 
         function flushPending() {
             if (pending.german || pending.english) {
@@ -1024,7 +1117,7 @@
         for (let i = 0; i < lines.length; i++) {
             const raw = lines[i];
             const line = raw.trim();
-            if (!line) continue;
+            if (!line || isFenceLine(line)) continue;
             if (/^feedback\b/i.test(line) && line.length < 20) {
                 flushPending();
                 mode = 'feedback';
@@ -1035,17 +1128,25 @@
                 mode = 'cards';
                 continue;
             }
+            if (mode === 'preamble') continue;
             if (mode === 'feedback') {
                 feedbackLines.push(raw);
                 continue;
             }
+            if (isDecorationLine(line)) continue;
             if (line.indexOf('|') !== -1) {
                 flushPending();
                 const parts = line.split('|').map(function (part) { return part.trim(); });
                 if (parts.length < 2 || !parts[0] || !parts[1]) {
-                    return { ok: false, error: 'Card line must be: German | English | Example' };
+                    skipped++;
+                    continue;
                 }
-                cards.push({ german: parts[0], english: parts[1], example: parts[2] || '' });
+                const card = { german: parts[0], english: parts[1], example: parts[2] || '' };
+                if (validateCard(card, 'card')) {
+                    skipped++;
+                    continue;
+                }
+                cards.push(card);
                 continue;
             }
             const labeled = line.match(/^(german|english|example)\s*:\s*(.+)$/i);
@@ -1055,19 +1156,83 @@
                 pending[key] = labeled[2];
                 continue;
             }
-            return { ok: false, error: 'Could not read card line: ' + line };
+            skipped++;
         }
         flushPending();
+        if (pending.german || pending.english) skipped++;
 
-        for (let i = 0; i < cards.length; i++) {
-            const err = validateCard(cards[i], 'card ' + (i + 1));
-            if (err) return { ok: false, error: err };
-        }
+        const kept = [];
+        cards.forEach(function (card) {
+            if (validateCard(card, 'card')) skipped++;
+            else kept.push(card);
+        });
+
         const feedbackText = feedbackLines.join('\n').trim();
-        if (!feedbackText && !cards.length) {
-            return { ok: false, error: 'No feedback text or cards found' };
+        if (!feedbackText && !kept.length) {
+            return { ok: false, error: skipped ? 'No usable feedback or cards. Skipped ' + skipped + ' line' + (skipped === 1 ? '' : 's') + '.' : 'No feedback text or cards found' };
         }
-        return { ok: true, text: feedbackText, cards: cards };
+        return { ok: true, text: feedbackText, cards: kept, skipped: skipped };
+    }
+
+    function feedbackSummary(parsed, added, lesson) {
+        const parts = ['Saved feedback'];
+        if (lesson) parts[0] += ' for ' + lesson.title;
+        else parts[0] += ' as general feedback';
+        parts.push('Added ' + added + ' card' + (added === 1 ? '' : 's') + '. They are in the Cards tab.');
+        if (parsed.skipped) {
+            parts.push('Skipped ' + parsed.skipped + ' line' + (parsed.skipped === 1 ? '' : 's') + '.');
+        }
+        return parts.join(' ');
+    }
+
+    function showFeedbackResult(id, message, kind, offerCards) {
+        const el = $(id);
+        if (!el) return;
+        el.style.display = 'block';
+        el.className = 'import-result ' + (kind || '');
+        el.textContent = '';
+        const text = document.createElement('p');
+        text.textContent = message;
+        el.appendChild(text);
+        if (offerCards) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'btn-secondary';
+            btn.textContent = 'Show cards';
+            btn.addEventListener('click', function () { showView('cards'); });
+            el.appendChild(btn);
+        }
+        clearTimeout(el._hideTimer);
+    }
+
+    async function pasteInto(textareaId, resultId) {
+        const area = $(textareaId);
+        if (!area) return;
+        if (!navigator.clipboard || !navigator.clipboard.readText) {
+            showFeedbackResult(resultId, 'Clipboard paste is not available. Paste into the box yourself.', 'error', false);
+            area.focus();
+            return;
+        }
+        try {
+            const text = await navigator.clipboard.readText();
+            area.value = text || '';
+            area.dispatchEvent(new Event('input', { bubbles: true }));
+            if (textareaId === 'todayFeedbackPaste') renderTodayFeedbackTarget();
+            showFeedbackResult(resultId, text ? 'Pasted from the clipboard.' : 'The clipboard was empty.', text ? 'success' : 'error', false);
+        } catch (err) {
+            showFeedbackResult(resultId, 'Could not read the clipboard. If iPhone asks, confirm Paste, or paste into the box yourself.', 'error', false);
+            area.focus();
+        }
+    }
+
+    function storeAndMergeFeedback(raw, parsed, lesson) {
+        parsed.cards.forEach(function (card) { forgetDeletedCard(card.german); });
+        const added = mergeCardsIntoDeck(parsed.cards);
+        const saved = { raw: raw, text: parsed.text, at: new Date().toISOString() };
+        if (lesson) state.progress.feedback[lesson.id] = saved;
+        else state.progress.generalFeedback = saved;
+        saveProgress();
+        return added;
     }
 
     function applyFeedback(lesson) {
@@ -1075,15 +1240,26 @@
         const raw = ($('feedbackPaste') && $('feedbackPaste').value) || '';
         const parsed = parseFeedback(raw);
         if (!parsed.ok) {
-            showBanner('feedbackResult', parsed.error, 'error');
+            showFeedbackResult('feedbackResult', parsed.error, 'error', false);
             return;
         }
-        parsed.cards.forEach(function (card) { forgetDeletedCard(card.german); });
-        const added = mergeCardsIntoDeck(parsed.cards);
-        state.progress.feedback[lesson.id] = { raw: raw, text: parsed.text, at: new Date().toISOString() };
-        saveProgress();
+        const added = storeAndMergeFeedback(raw, parsed, lesson);
         renderLesson(lesson);
-        showBanner('feedbackResult', 'Saved feedback' + (added ? ' and added ' + added + ' card' + (added === 1 ? '' : 's') : '') + '.', 'success');
+        showFeedbackResult('feedbackResult', feedbackSummary(parsed, added, lesson), 'success', true);
+    }
+
+    function applyTodayFeedback() {
+        const raw = ($('todayFeedbackPaste') && $('todayFeedbackPaste').value) || '';
+        const parsed = parseFeedback(raw);
+        if (!parsed.ok) {
+            showFeedbackResult('todayFeedbackResult', parsed.error, 'error', false);
+            return;
+        }
+        const lesson = resolveFeedbackLesson(raw, null);
+        const added = storeAndMergeFeedback(raw, parsed, lesson);
+        renderTodayFeedbackTarget();
+        renderPastLessons();
+        showFeedbackResult('todayFeedbackResult', feedbackSummary(parsed, added, lesson), 'success', true);
     }
 
     function completeLesson(lesson) {
@@ -1292,6 +1468,11 @@
         $('backupDownloadBtn').addEventListener('click', downloadBackup);
         $('backupFileInput').addEventListener('change', handleBackupFile);
         $('backupPasteBtn').addEventListener('click', handleBackupPaste);
+        $('todayApplyFeedbackBtn').addEventListener('click', applyTodayFeedback);
+        $('todayFeedbackPasteBtn').addEventListener('click', function () {
+            pasteInto('todayFeedbackPaste', 'todayFeedbackResult');
+        });
+        $('todayFeedbackPaste').addEventListener('input', renderTodayFeedbackTarget);
     }
 
     function onStudyFinishedFromToday() {

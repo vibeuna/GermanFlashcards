@@ -170,6 +170,8 @@ Example: Meine Kollegin kommt aus Wien.
 
 `NEW CARDS` is optional. Feedback-only pastes are valid. New cards merge with the same duplicate/deleted-card rules as lesson cards.
 
+Paste the reply in the lesson, or in the **Tutor feedback** card on Today after the lesson is finished. Today links the reply to a `Lesson: <id>` line when that id is in the pack, otherwise to the lesson you last shared. **Past lessons** reopens a finished lesson without changing which lesson comes next.
+
 ---
 
 ## Full JSON backup
