@@ -567,8 +567,10 @@
         return '<div class="dictation-row">' +
             '<button type="button" class="mic-btn" data-dictate="' + escapeHtml(fieldKey) +
             '" aria-pressed="false">Mic</button>' +
+            '<div>' +
             '<p class="speech-status" data-speech-status="' + escapeHtml(fieldKey) + '" hidden></p>' +
-            '</div>';
+            '<p class="speech-detail" data-speech-detail="' + escapeHtml(fieldKey) + '" hidden></p>' +
+            '</div></div>';
     }
 
     function markSpoken(fieldKey) {

@@ -45,11 +45,15 @@
         );
     }
 
-    function setStatus(fieldKey, text, kind) {
+    function setStatus(fieldKey, text, kind, detail) {
         document.querySelectorAll('[data-speech-status="' + fieldKey + '"]').forEach(function (el) {
             el.textContent = text || '';
             el.dataset.kind = kind || '';
             el.hidden = !text;
+        });
+        document.querySelectorAll('[data-speech-detail="' + fieldKey + '"]').forEach(function (el) {
+            el.textContent = detail || '';
+            el.hidden = !detail;
         });
     }
 
@@ -248,18 +252,88 @@
         return 'You can still type. On a phone, the keyboard dictation key is another way to enter German.';
     }
 
-    async function openMic(onChunk) {
+    function deniedGuidance() {
+        return 'On iPhone, open Settings > Apps > Chrome or Safari > Microphone and turn it on. In Safari, tap aA > Website Settings and allow the microphone. On Android, open the site settings from the address bar and allow Microphone. Then reload and tap Mic again.';
+    }
+
+    function describeMicError(err) {
+        const name = (err && err.name) || 'Error';
+        const detail = 'Error: ' + name;
+        if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            return {
+                text: 'This page cannot use the microphone. Open it over HTTPS in the browser, not inside another app. ' + resampleHint(),
+                detail: detail
+            };
+        }
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError') {
+            return {
+                text: 'Microphone access was denied. ' + deniedGuidance() + ' ' + resampleHint(),
+                detail: detail
+            };
+        }
+        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+            return { text: 'No microphone was found. ' + resampleHint(), detail: detail };
+        }
+        if (name === 'NotReadableError' || name === 'TrackStartError') {
+            return {
+                text: 'The microphone is busy or could not be started. Close other apps that use it, then try again. ' + resampleHint(),
+                detail: detail
+            };
+        }
+        if (name === 'SecurityError') {
+            return {
+                text: 'The browser blocked microphone access for this page. ' + deniedGuidance() + ' ' + resampleHint(),
+                detail: detail
+            };
+        }
+        if (name === 'OverconstrainedError' || name === 'ConstraintNotSatisfiedError') {
+            return { text: 'This microphone could not be opened with the requested settings. ' + resampleHint(), detail: detail };
+        }
+        if (name === 'AbortError') {
+            return { text: 'Microphone access was interrupted. Tap Mic again. ' + resampleHint(), detail: detail };
+        }
+        return {
+            text: 'Could not start the microphone. ' + ((err && err.message) || '') + ' ' + resampleHint(),
+            detail: detail
+        };
+    }
+
+    function isDenied(err) {
+        const name = err && err.name;
+        return name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError';
+    }
+
+    // getUserMedia and AudioContext.resume must start in the Mic tap, before any await.
+    // WebKit drops that tap's user activation after an await, including the cache check,
+    // the download dialog, and the model download. This code does not call
+    // navigator.permissions.query.
+    function beginCaptureFromTap() {
         const ctx = new AudioContext();
         const resumed = ctx.state === 'suspended' ? ctx.resume() : Promise.resolve();
-        let stream;
-        try {
-            stream = await navigator.mediaDevices.getUserMedia({
-                audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
-            });
-        } catch (err) {
-            if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) throw err;
-            stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        }
+        const streamPromise = navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        }).catch(function (err) {
+            if (isDenied(err)) throw err;
+            return navigator.mediaDevices.getUserMedia({ audio: true });
+        });
+        return { ctx: ctx, resumed: resumed, streamPromise: streamPromise };
+    }
+
+    function stopStream(stream) {
+        if (!stream) return;
+        stream.getTracks().forEach(function (track) { track.stop(); });
+    }
+
+    function releaseCapture(capture) {
+        if (!capture) return;
+        capture.streamPromise.then(stopStream).catch(function () {});
+        try { capture.ctx.close(); } catch (err) { /* already closed */ }
+    }
+
+    async function openMic(onChunk, capture) {
+        const ctx = capture.ctx;
+        const resumed = capture.resumed;
+        const stream = await capture.streamPromise;
         await resumed;
         const processor = 'class P extends AudioWorkletProcessor{constructor(){super();this.r=sampleRate/16000;this.t=0;this.p=0;this.q=0;this.o=[]}' +
             'process(i){const c=i[0]&&i[0][0];if(!c)return true;const r=this.r,n=c.length,x=new Float32Array(n);' +
@@ -280,6 +354,11 @@
         source.connect(node);
         if (ctx.state === 'suspended') await ctx.resume();
         return { stream: stream, ctx: ctx, node: node };
+    }
+
+    function showMicError(fieldKey, err) {
+        const mapped = describeMicError(err);
+        setStatus(fieldKey, mapped.text.trim(), 'error', mapped.detail);
     }
 
     function closeMic(mic) {
@@ -341,35 +420,42 @@
         return true;
     }
 
-    async function startRecording(fieldKey) {
+    async function startRecording(fieldKey, capture) {
         const field = fieldElement(fieldKey);
-        if (!field || state.busy) return;
+        if (!field) {
+            releaseCapture(capture);
+            return;
+        }
         state.cursor = {
             field: field,
             start: field.selectionStart == null ? field.value.length : field.selectionStart,
             end: field.selectionEnd == null ? field.value.length : field.selectionEnd
         };
         state.busy = true;
+        let stream = null;
         try {
+            setStatus(fieldKey, 'Waiting for microphone permission…', 'info');
+            stream = await capture.streamPromise;
             const ready = await prepare(fieldKey);
-            if (!ready) return;
+            if (!ready) {
+                stopStream(stream);
+                try { capture.ctx.close(); } catch (err) { /* already closed */ }
+                return;
+            }
             const chunks = [];
-            const mic = await openMic(function (chunk) { chunks.push(chunk); });
+            const mic = await openMic(function (chunk) { chunks.push(chunk); }, capture);
             const timer = setTimeout(function () { stopRecording(); }, MAX_RECORD_MS);
             state.recording = { fieldKey: fieldKey, mic: mic, chunks: chunks, timer: timer };
             state.activeField = fieldKey;
             setMicState(fieldKey, 'recording');
             setStatus(fieldKey, 'Recording German… tap Stop when you finish.', 'recording');
         } catch (err) {
-            const denied = err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError');
-            const message = denied
-                ? 'Microphone permission was denied. ' + resampleHint()
-                : ('Could not start the microphone. ' + (err && err.message ? err.message : '') + ' ' + resampleHint());
-            setStatus(fieldKey, message.trim(), 'error');
+            stopStream(stream);
+            try { capture.ctx.close(); } catch (closeErr) { /* already closed */ }
+            showMicError(fieldKey, err);
             setMicState(fieldKey, 'idle');
         } finally {
-            if (!state.recording) state.busy = false;
-            else state.busy = false;
+            state.busy = false;
         }
     }
 
@@ -420,7 +506,14 @@
             return;
         }
         if (state.recording) stopRecording();
-        startRecording(fieldKey);
+        if (state.busy) return;
+        if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            showMicError(fieldKey, { name: 'SecurityError', message: 'Microphone API unavailable' });
+            return;
+        }
+        // Ask during this tap. Consent, cache reads, and the model download happen after.
+        const capture = beginCaptureFromTap();
+        startRecording(fieldKey, capture);
     }
 
     function bindLesson() {
