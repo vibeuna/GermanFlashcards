@@ -827,6 +827,42 @@
         return (question.answers || []).join(' / ');
     }
 
+    function sameWrongQuestion(item, lessonId, questionId) {
+        return item && item.lessonId === lessonId && item.questionId === questionId;
+    }
+
+    function rememberWrongAnswer(lesson, question, given, correct) {
+        const log = state.progress.wrongLog || [];
+        state.progress.wrongLog = log.filter(function (item) {
+            return !sameWrongQuestion(item, lesson.id, question.id);
+        });
+        if (correct) return;
+        state.progress.wrongLog.push({
+            lessonId: lesson.id,
+            lessonTitle: lesson.title,
+            questionId: question.id,
+            prompt: question.prompt,
+            given: given,
+            expected: expectedText(question),
+            at: new Date().toISOString()
+        });
+    }
+
+    function latestWrongAnswers(lessonId) {
+        const latest = [];
+        const seen = {};
+        const log = state.progress.wrongLog || [];
+        for (let i = log.length - 1; i >= 0; i--) {
+            const item = log[i];
+            if (!item || item.lessonId !== lessonId) continue;
+            const key = item.questionId || item.prompt || String(i);
+            if (seen[key]) continue;
+            seen[key] = true;
+            latest.push(item);
+        }
+        return latest.reverse();
+    }
+
     function checkQuestion(lesson, questionId) {
         persistDraft(lesson);
         const question = (lesson.questions || []).find(function (item) { return item.id === questionId; });
@@ -849,17 +885,7 @@
             correct: correct,
             prompt: question.prompt
         };
-        if (!correct) {
-            state.progress.wrongLog.push({
-                lessonId: lesson.id,
-                lessonTitle: lesson.title,
-                questionId: question.id,
-                prompt: question.prompt,
-                given: given,
-                expected: expectedText(question),
-                at: new Date().toISOString()
-            });
-        }
+        rememberWrongAnswer(lesson, question, given, correct);
         saveProgress();
         renderLesson(lesson);
     }
@@ -913,9 +939,7 @@
         if (spokenUsed) {
             lines.push('Note: spoken. Mistakes may be recognition errors.');
         }
-        const wrong = (state.progress.wrongLog || []).filter(function (item) {
-            return item.lessonId === lesson.id;
-        });
+        const wrong = latestWrongAnswers(lesson.id);
         lines.push('Wrong answers:');
         if (!wrong.length) {
             lines.push('(none)');
