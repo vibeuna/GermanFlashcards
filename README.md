@@ -170,6 +170,8 @@ Example: Meine Kollegin kommt aus Wien.
 
 `NEW CARDS` is optional. Feedback-only pastes are valid. New cards merge with the same duplicate/deleted-card rules as lesson cards.
 
+The paste parser accepts the same reply after a phone copy that turns line breaks into spaces, `\r`, or Unicode line separators, and it still finds `FEEDBACK` and `NEW CARDS` when those headers are not alone on a line. After Apply, the result line reports `added N, duplicates N, unreadable N`.
+
 Paste the reply in the lesson, or in the **Tutor feedback** card on Today after the lesson is finished. Today links the reply to a `Lesson: <id>` line when that id is in the pack, otherwise to the lesson you last shared. **Past lessons** reopens a finished lesson without changing which lesson comes next.
 
 ---

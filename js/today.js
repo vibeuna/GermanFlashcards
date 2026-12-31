@@ -105,6 +105,15 @@
         state.saveTimer = setTimeout(saveProgress, 250);
     }
 
+    function flushSave() {
+        clearTimeout(state.saveTimer);
+        if (state.currentLessonId) {
+            const lesson = getLesson(state.currentLessonId);
+            if (lesson && state.view === 'lesson') persistDraft(lesson);
+        }
+        saveProgress();
+    }
+
     function allLessons() {
         return (state.pack && Array.isArray(state.pack.lessons)) ? state.pack.lessons : [];
     }
@@ -303,21 +312,53 @@
         return validatePack(data);
     }
 
+    function readDeckCards() {
+        if (window.FC && Array.isArray(window.FC.cards)) {
+            if (window.FC.reloadCards) window.FC.reloadCards();
+            return window.FC.cards;
+        }
+        try {
+            const stored = JSON.parse(localStorage.getItem('germanFlashcards') || '[]');
+            return Array.isArray(stored) ? stored : [];
+        } catch (err) {
+            return [];
+        }
+    }
+
+    function writeDeckCards(cards) {
+        localStorage.setItem('germanFlashcards', JSON.stringify(cards));
+        if (window.FC) {
+            window.FC.cards = cards;
+            if (window.FC.reloadCards) window.FC.reloadCards();
+            else if (window.FC.saveCards) {
+                window.FC.saveCards();
+                if (window.FC.updateDisplay) window.FC.updateDisplay();
+            } else if (window.FC.updateDisplay) {
+                window.FC.updateDisplay();
+            }
+        }
+    }
+
     function mergeCardsIntoDeck(cardList) {
-        if (!Array.isArray(cardList) || !window.FC) return 0;
-        const deleted = loadDeletedSet();
+        if (!Array.isArray(cardList)) return { added: 0, duplicates: 0, unavailable: true };
+        const deck = readDeckCards();
+        if (!Array.isArray(deck)) return { added: 0, duplicates: 0, unavailable: true };
         let added = 0;
+        let duplicates = 0;
         cardList.forEach(function (item) {
             const german = String(item.german || '').trim();
             const english = String(item.english || '').trim();
             if (!german || !english) return;
             const key = cardGermanKey(german);
-            if (deleted.has(key)) return;
-            const exists = window.FC.cards.some(function (card) {
+            if (loadDeletedSet().has(key)) forgetDeletedCard(german);
+            const exists = deck.some(function (card) {
                 return cardGermanKey(card.german) === key;
             });
-            if (exists) return;
-            window.FC.cards.push({
+            if (exists) {
+                duplicates++;
+                return;
+            }
+            deck.push({
                 german: german,
                 english: english,
                 example: String(item.example || '').trim(),
@@ -327,15 +368,13 @@
             });
             added++;
         });
-        if (added) {
-            window.FC.saveCards();
-            window.FC.updateDisplay();
-        }
-        return added;
+        if (added) writeDeckCards(deck);
+        else if (window.FC && window.FC.updateDisplay) window.FC.updateDisplay();
+        return { added: added, duplicates: duplicates, unavailable: false };
     }
 
     function mergeLessonCards(lesson) {
-        return mergeCardsIntoDeck(lesson && lesson.cards ? lesson.cards : []);
+        return mergeCardsIntoDeck(lesson && lesson.cards ? lesson.cards : []).added;
     }
 
     function mergePackCards(pack) {
@@ -1075,112 +1114,22 @@
         document.body.removeChild(area);
     }
 
-    function isFenceLine(line) {
-        return /^```/.test(line);
-    }
-
-    function isDecorationLine(line) {
-        return /^[-*_=~.•\s]+$/.test(line);
-    }
-
     function parseFeedback(text) {
-        if (typeof text !== 'string' || !text.trim()) {
-            return { ok: false, error: 'Paste tutor feedback first' };
+        if (!window.FeedbackParser || typeof window.FeedbackParser.parseFeedback !== 'function') {
+            return { ok: false, error: 'Feedback parser is not ready' };
         }
-        if (text.length > MAX_IMPORT_CHARS) return { ok: false, error: 'Feedback is too large' };
-        if (/<[a-z][\s\S]*>/i.test(text) && /script|onerror|onload|javascript:/i.test(text)) {
-            return { ok: false, error: 'Feedback looks unsafe and was rejected' };
-        }
-
-        const lines = text.replace(/\r\n/g, '\n').split('\n');
-        const hasHeader = lines.some(function (raw) {
-            const line = raw.trim();
-            return (/^feedback\b/i.test(line) && line.length < 20) || (/^new cards\b/i.test(line) && line.length < 20);
-        });
-        let mode = hasHeader ? 'preamble' : 'feedback';
-        const feedbackLines = [];
-        const cards = [];
-        let pending = {};
-        let skipped = 0;
-
-        function flushPending() {
-            if (pending.german || pending.english) {
-                cards.push({
-                    german: (pending.german || '').trim(),
-                    english: (pending.english || '').trim(),
-                    example: (pending.example || '').trim()
-                });
-                pending = {};
-            }
-        }
-
-        for (let i = 0; i < lines.length; i++) {
-            const raw = lines[i];
-            const line = raw.trim();
-            if (!line || isFenceLine(line)) continue;
-            if (/^feedback\b/i.test(line) && line.length < 20) {
-                flushPending();
-                mode = 'feedback';
-                continue;
-            }
-            if (/^new cards\b/i.test(line) && line.length < 20) {
-                flushPending();
-                mode = 'cards';
-                continue;
-            }
-            if (mode === 'preamble') continue;
-            if (mode === 'feedback') {
-                feedbackLines.push(raw);
-                continue;
-            }
-            if (isDecorationLine(line)) continue;
-            if (line.indexOf('|') !== -1) {
-                flushPending();
-                const parts = line.split('|').map(function (part) { return part.trim(); });
-                if (parts.length < 2 || !parts[0] || !parts[1]) {
-                    skipped++;
-                    continue;
-                }
-                const card = { german: parts[0], english: parts[1], example: parts[2] || '' };
-                if (validateCard(card, 'card')) {
-                    skipped++;
-                    continue;
-                }
-                cards.push(card);
-                continue;
-            }
-            const labeled = line.match(/^(german|english|example)\s*:\s*(.+)$/i);
-            if (labeled) {
-                const key = labeled[1].toLowerCase();
-                if (key === 'german' && pending.german) flushPending();
-                pending[key] = labeled[2];
-                continue;
-            }
-            skipped++;
-        }
-        flushPending();
-        if (pending.german || pending.english) skipped++;
-
-        const kept = [];
-        cards.forEach(function (card) {
-            if (validateCard(card, 'card')) skipped++;
-            else kept.push(card);
-        });
-
-        const feedbackText = feedbackLines.join('\n').trim();
-        if (!feedbackText && !kept.length) {
-            return { ok: false, error: skipped ? 'No usable feedback or cards. Skipped ' + skipped + ' line' + (skipped === 1 ? '' : 's') + '.' : 'No feedback text or cards found' };
-        }
-        return { ok: true, text: feedbackText, cards: kept, skipped: skipped };
+        return window.FeedbackParser.parseFeedback(text);
     }
 
-    function feedbackSummary(parsed, added, lesson) {
+    function feedbackSummary(parsed, merge, lesson) {
         const parts = ['Saved feedback'];
-        if (lesson) parts[0] += ' for ' + lesson.title;
-        else parts[0] += ' as general feedback';
-        parts.push('Added ' + added + ' card' + (added === 1 ? '' : 's') + '. They are in the Cards tab.');
-        if (parsed.skipped) {
-            parts.push('Skipped ' + parsed.skipped + ' line' + (parsed.skipped === 1 ? '' : 's') + '.');
+        if (lesson) parts[0] += ' for ' + lesson.title + '.';
+        else parts[0] += ' as general feedback.';
+        if (merge.unavailable) {
+            parts.push('Cards could not be added because the card deck was not ready.');
+        } else {
+            parts.push('added ' + merge.added + ', duplicates ' + merge.duplicates + ', unreadable ' + (parsed.skipped || 0) + '.');
+            parts.push('New cards are in the Cards tab.');
         }
         return parts.join(' ');
     }
@@ -1227,12 +1176,12 @@
 
     function storeAndMergeFeedback(raw, parsed, lesson) {
         parsed.cards.forEach(function (card) { forgetDeletedCard(card.german); });
-        const added = mergeCardsIntoDeck(parsed.cards);
+        const merge = mergeCardsIntoDeck(parsed.cards);
         const saved = { raw: raw, text: parsed.text, at: new Date().toISOString() };
         if (lesson) state.progress.feedback[lesson.id] = saved;
         else state.progress.generalFeedback = saved;
         saveProgress();
-        return added;
+        return merge;
     }
 
     function applyFeedback(lesson) {
@@ -1243,9 +1192,9 @@
             showFeedbackResult('feedbackResult', parsed.error, 'error', false);
             return;
         }
-        const added = storeAndMergeFeedback(raw, parsed, lesson);
+        const merge = storeAndMergeFeedback(raw, parsed, lesson);
         renderLesson(lesson);
-        showFeedbackResult('feedbackResult', feedbackSummary(parsed, added, lesson), 'success', true);
+        showFeedbackResult('feedbackResult', feedbackSummary(parsed, merge, lesson), merge.unavailable ? 'error' : 'success', !merge.unavailable);
     }
 
     function applyTodayFeedback() {
@@ -1256,10 +1205,10 @@
             return;
         }
         const lesson = resolveFeedbackLesson(raw, null);
-        const added = storeAndMergeFeedback(raw, parsed, lesson);
+        const merge = storeAndMergeFeedback(raw, parsed, lesson);
         renderTodayFeedbackTarget();
         renderPastLessons();
-        showFeedbackResult('todayFeedbackResult', feedbackSummary(parsed, added, lesson), 'success', true);
+        showFeedbackResult('todayFeedbackResult', feedbackSummary(parsed, merge, lesson), merge.unavailable ? 'error' : 'success', !merge.unavailable);
     }
 
     function completeLesson(lesson) {
@@ -1499,6 +1448,7 @@
         parsePackText: parsePackText,
         parseFeedback: parseFeedback,
         foldGerman: foldGerman,
-        markSpoken: markSpoken
+        markSpoken: markSpoken,
+        flushSave: flushSave
     };
 })();
